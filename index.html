@@ -114,6 +114,6 @@
   <button value="q">Queen</button><button value="r">Rook</button><button value="b">Bishop</button><button value="n">Knight</button></div></dialog>
 <dialog id="over" aria-labelledby="ot"><h2 id="ot"></h2><p id="why"></p><div>
   <button id="again" class="primary">Play again</button><button id="look">Look at the board</button></div></dialog>
-<script>(function keep() { if (!document.getElementById('loading').classList.contains('gone')) return setTimeout(keep, 1000); const k = navigator.serviceWorker; if (!k) return; k.register('sw.js').catch(() => {}); k.ready.then((r) => r.active.postMessage(performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.includes('/models/set-')))); })();</script>
+<script>(function keep() { if (!document.getElementById('loading').classList.contains('gone')) return setTimeout(keep, 1000); const k = navigator.serviceWorker; if (!k) return; const old = k.controller; k.addEventListener('controllerchange', () => { if (old && !window.sathurangam?.game.history().length && !document.getElementById('start').hidden) location.reload(); }); k.register('sw.js').then((r) => r.update()).catch(() => {}); k.ready.then((r) => r.active.postMessage(performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.includes('/models/set-')))); })();</script>
 </body>
 </html>
