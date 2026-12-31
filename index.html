@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sathurangam</title>
+<meta name="description" content="Chess on a rain-soaked marble courtyard.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Chess board. Use the arrow keys to move between squares and Enter to choose."></canvas>
+<div id="loading" role="status">Setting the board…</div>
+<p id="live" class="sr" aria-live="polite"></p>
+
+<main id="start" hidden>
+  <h1><span lang="ta">சதுரங்கம்</span><small>Sathurangam</small></h1>
+  <form id="setup">
+    <fieldset><legend>Opponent</legend>
+      <label><input type="radio" name="mode" value="ai" checked><span>Computer</span></label>
+      <label><input type="radio" name="mode" value="two"><span>Two players</span></label>
+    </fieldset>
+    <fieldset class="ai"><legend>Strength</legend>
+      <label><input type="radio" name="level" value="easy"><span>Easy</span></label>
+      <label><input type="radio" name="level" value="medium" checked><span>Medium</span></label>
+      <label><input type="radio" name="level" value="hard"><span>Hard</span></label>
+    </fieldset>
+    <fieldset class="ai"><legend>You play</legend>
+      <label><input type="radio" name="color" value="w" checked><span>White</span></label>
+      <label><input type="radio" name="color" value="b"><span>Black</span></label>
+      <label><input type="radio" name="color" value="r"><span>Random</span></label>
+    </fieldset>
+    <fieldset class="war"><legend>Strikes</legend>
+      <label><input type="radio" name="strikes" value="on" checked><span>Full</span></label>
+      <label><input type="radio" name="strikes" value="off"><span>Off</span></label>
+    </fieldset>
+    <fieldset class="war"><legend>Gore</legend>
+      <label><input type="radio" name="blood" value="on" checked><span>On</span></label>
+      <label><input type="radio" name="blood" value="off"><span>Off</span></label>
+    </fieldset>
+    <fieldset class="eight"><legend>World</legend>
+      <label><input type="radio" name="look" value="rain" checked><span>Rain</span></label>
+      <label><input type="radio" name="look" value="sun"><span>Sun</span></label>
+      <label><input type="radio" name="look" value="storm"><span>Storm</span></label>
+      <label><input type="radio" name="look" value="gallows"><span>Gallows</span></label>
+      <label><input type="radio" name="look" value="puppet"><span>Puppets</span></label>
+      <label><input type="radio" name="look" value="blood"><span>Blood</span></label>
+      <label><input type="radio" name="look" value="comic"><span>Comic</span></label>
+      <label><input type="radio" name="look" value="ascii"><span>ASCII</span></label>
+      <label><input type="radio" name="look" value="pixel"><span>Pixels</span></label>
+    </fieldset>
+    <button id="choose" type="button">Choose your pieces</button>
+    <button class="primary" type="submit">Start game</button>
+    <button id="resume" type="button" hidden>Back to game</button>
+  </form>
+  <form id="pieces" hidden>
+    <fieldset><legend>Army</legend>
+      <label><input type="radio" name="army" value="w" checked><span>White</span></label>
+      <label><input type="radio" name="army" value="b"><span>Black</span></label>
+    </fieldset>
+    <fieldset class="six"><legend>Piece</legend>
+      <label><input type="radio" name="piece" value="k" checked><span>King</span></label>
+      <label><input type="radio" name="piece" value="q"><span>Queen</span></label>
+      <label><input type="radio" name="piece" value="b"><span>Bishop</span></label>
+      <label><input type="radio" name="piece" value="n"><span>Knight</span></label>
+      <label><input type="radio" name="piece" value="r"><span>Rook</span></label>
+      <label><input type="radio" name="piece" value="p"><span>Pawn</span></label>
+    </fieldset>
+    <fieldset class="looks"><legend>Design</legend>
+      <label id="tower"><input type="radio" name="design" value="4"><span><i></i>Tower</span></label>
+      <label style="--n: 0"><input type="radio" name="design" value="1"><span><i></i>Crusader</span></label>
+      <label style="--n: 1"><input type="radio" name="design" value="2"><span><i></i>Viking</span></label>
+      <label style="--n: 2"><input type="radio" name="design" value="3"><span><i></i>Gothic</span></label>
+      <label style="--n: 3"><input type="radio" name="design" value="5"><span><i></i>Sea</span></label>
+      <label style="--n: 4"><input type="radio" name="design" value="6"><span><i></i>Templar</span></label>
+      <label style="--n: 5"><input type="radio" name="design" value="7"><span><i></i>Knights</span></label>
+      <label style="--n: 6"><input type="radio" name="design" value="8"><span><i></i>Gold</span></label>
+      <label style="--n: 7"><input type="radio" name="design" value="9"><span><i></i>Norse</span></label>
+      <label style="--n: 8"><input type="radio" name="design" value="a"><span><i></i>Shields</span></label>
+      <label style="--n: 9"><input type="radio" name="design" value="b"><span><i></i>Faces</span></label>
+      <label style="--n: 10"><input type="radio" name="design" value="c"><span><i></i>Red eye</span></label>
+      <label style="--n: 11"><input type="radio" name="design" value="0"><span><i></i>Classic</span></label>
+    </fieldset>
+    <p id="beast" aria-live="polite"></p>
+    <p id="note">Classic pieces slide and capture without a fight.</p>
+    <button id="whole" type="button">Use this design for the whole army</button>
+    <button class="primary" type="submit">Done</button>
+  </form>
+</main>
+
+<section id="hud" hidden aria-label="Game">
+  <p id="status"></p>
+  <aside id="log" aria-label="Moves"><h2>Moves</h2><ol id="moves"></ol></aside>
+  <p id="skip" hidden>Click to skip</p>
+  <nav aria-label="Game controls">
+    <button id="undo" type="button"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
+    <button id="turn" type="button"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></svg>Turn board</button>
+    <button id="top" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 12h16M12 4v16"/></svg>Top view</button>
+    <button id="close" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg>Close-up</button>
+    <button id="gore" type="button" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 3c3.6 4.6 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.4-6.4 6-11zM9 14.5a3 3 0 0 0 3 3"/></svg>Gore</button>
+    <button id="sound" type="button" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>Sound</button>
+    <button id="menu" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New game</button>
+  </nav>
+</section>
+
+<dialog id="promote" aria-labelledby="pt"><h2 id="pt">Promote the pawn to</h2><div>
+  <button value="q">Queen</button><button value="r">Rook</button><button value="b">Bishop</button><button value="n">Knight</button></div></dialog>
+<dialog id="over" aria-labelledby="ot"><h2 id="ot"></h2><p id="why"></p><div>
+  <button id="again" class="primary">Play again</button><button id="look">Look at the board</button></div></dialog>
+<script>(function keep() { if (!document.getElementById('loading').classList.contains('gone')) return setTimeout(keep, 1000); const k = navigator.serviceWorker; if (!k) return; k.register('sw.js').catch(() => {}); k.ready.then((r) => r.active.postMessage(performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.includes('/models/set-')))); })();</script>
+</body>
+</html>
