@@ -13,7 +13,9 @@ import { startSound, toggleSound, slide, land, weather, thunder, goreSound } fro
 const $ = (id) => document.getElementById(id);
 const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 const SIDE = { w: 'White', b: 'Black' };
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Less motion leaves out the fights and the camera moves. Phones ask for it by themselves to save power, so the player decides, and is told when the device asks.
+let motion = null; try { motion = localStorage.getItem('sathurangam-motion'); } catch { /* storage is off */ }
+let calm = motion === 'less'; $('setup').motion.value = calm ? 'less' : 'full'; $('still').hidden = !!motion || !matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canvas = $('view');
 
 let world;
@@ -470,6 +472,7 @@ function setGore(v) {
   const on = v === 'on'; setup.blood = form.blood.value = v; if (!on) noBlood(); world.blood.on = on; goreOn.value = +on; goreSound(on); $('gore').setAttribute('aria-pressed', on);
   try { localStorage.setItem('sathurangam-gore', v); } catch { /* works until the page is closed */ }
 }
+for (const o of form.motion) o.onchange = () => { calm = form.motion.value === 'less'; $('still').hidden = true; let kept = true; try { localStorage.setItem('sathurangam-motion', form.motion.value); } catch { kept = false; } if (kept && !game?.history().length) location.reload(); }; // rain, wind and crow follow when the page is opened anew
 $('gore').onclick = () => { setGore(setup.blood === 'on' ? 'off' : 'on'); world.moved(); say('Gore ' + setup.blood); };
 try { if (localStorage.getItem('sathurangam-gore') === 'off') form.blood.value = 'off'; } catch { /* storage is off */ }
 function noBlood() { world.blood.clear(); if (stones) for (const m of [...stones.w, ...stones.b]) m.userData.own.uBlood.value = 0; remains?.clean(); }

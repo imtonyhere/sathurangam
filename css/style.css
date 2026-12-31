@@ -56,7 +56,7 @@ form.two .ai { display: none; }
 .looks span { padding: var(--space-1); font-size: 13px; overflow: hidden; border-radius: var(--radius-md) !important; }
 .looks i { display: block; width: 100%; aspect-ratio: 1; margin-bottom: var(--space-1); background: var(--art, none) calc(var(--n) * 100% / 11) var(--y) / 1200% 600%; }
 #tower i { background: var(--fort, none) center / cover; }
-#note { color: var(--color-muted); font-size: 14px; }
+#note, #still { color: var(--color-muted); font-size: 14px; }
 #beast { font: 20px/1.4 var(--font-heading); } #beast:empty { display: none; }
 
 #hud { pointer-events: none; position: fixed; inset: 0; }
