@@ -15,6 +15,7 @@ html, body { height: 100%; overflow: hidden; background: var(--color-background)
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
 #view:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -3px; }
 #loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--color-background); color: var(--color-muted); font: 18px var(--font-heading); transition: opacity .5s; padding: var(--space-5); text-align: center; }
+#loading div { display: grid; gap: var(--space-4); max-width: 340px; } #loading p { margin: 0; color: var(--color-text); } #loading small { font: 13px/1.5 var(--font-body); }
 #loading.gone { opacity: 0; pointer-events: none; }
 
 button { min-height: 44px; padding: 0 var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: inherit; cursor: pointer; transition: background-color .2s, border-color .2s; }
@@ -62,6 +63,7 @@ form.two .ai { display: none; }
 #hud { pointer-events: none; position: fixed; inset: 0; }
 #status { position: absolute; top: var(--space-4); left: var(--space-4); min-width: 196px; padding: var(--space-3) var(--space-4); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); font: 18px/1.4 var(--font-heading); white-space: nowrap; }
 #status.check { color: var(--color-danger); border-color: var(--color-danger); }
+#notice { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(420px, calc(100% - 32px)); margin: 0; padding: var(--space-2) var(--space-4); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); text-align: center; }
 #skip { position: absolute; bottom: var(--space-4); left: 50%; transform: translateX(-50%); padding: var(--space-2) var(--space-4); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); color: var(--color-muted); }
 #log { pointer-events: auto; position: absolute; top: var(--space-4); right: var(--space-4); width: 196px; max-height: calc(100% - 32px); display: flex; flex-direction: column; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 #log h2 { padding: var(--space-2) var(--space-4); font: 15px/1.5 var(--font-body); color: var(--color-muted); border-bottom: 1px solid var(--color-border); }

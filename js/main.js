@@ -42,7 +42,18 @@ try {
   warriors = await loadFigures([], (n, all) => { const mb = (x) => Math.ceil(x / 1e6); $('loading').textContent = `Bringing the statues: ${mb(n)}${all ? ' of ' + mb(all) : ''} MB`; }); // a set that cannot be fetched leaves its places to the Crusaders
   $('loading').textContent = 'Setting the board…';
   await Promise.all(setsOf().map((d) => loadSet(warriors, d).catch(() => plain(d))));
-  strikes = createStrikes(world, warriors); } catch (e) { console.warn('Warriors could not be loaded, using classic pieces.', e); }
+  try { sessionStorage.removeItem('sathurangam-again'); } catch { /* storage is off */ }
+} catch (e) { console.warn('The statues could not be loaded.', e); warriors = null; await withoutStatues(e); }
+let fault = ''; if (warriors) try { strikes = createStrikes(world, warriors); } catch (e) { console.warn('No fights.', e); fault = `This device could not prepare the fights (${e.message}).`; }
+// Never plain chess without a word: the stored copy is thrown away and fetched anew once, and after that the player decides.
+async function withoutStatues(e) {
+  let again = true; try { again = !!sessionStorage.getItem('sathurangam-again'); sessionStorage.setItem('sathurangam-again', '1'); } catch { /* storage is off */ }
+  const fresh = async () => { try { if (navigator.onLine) { await (await navigator.serviceWorker?.getRegistration())?.unregister(); for (const k of await caches.keys()) if (k.startsWith('sathurangam-')) await caches.delete(k); } } catch { /* nothing is stored */ } location.reload(); return new Promise(() => {}); };
+  if (!again && navigator.onLine) return fresh();
+  const box = document.createElement('div'), text = document.createElement('p'), why = document.createElement('small'), retry = document.createElement('button'), plainly = document.createElement('button');
+  text.textContent = 'The statues did not arrive, so there would be no fights. Check the connection and try again.'; why.textContent = `Reason: ${e.message}`; retry.textContent = 'Try again'; retry.className = 'primary'; plainly.textContent = 'Play with plain pieces';
+  box.append(text, why, retry, plainly); $('loading').replaceChildren(box); retry.focus(); retry.onclick = () => { retry.disabled = true; fresh(); }; await new Promise((go) => { plainly.onclick = go; });
+}
 // Statue materials are reused from game to game; each one keeps its own blood. 16 pieces and up to 8 promotions.
 const stones = warriors && { w: Array.from({ length: 24 }, () => warriorMaterial('w', world.u.time, world.blocks)), b: Array.from({ length: 24 }, () => warriorMaterial('b', world.u.time, world.blocks)) };
 
@@ -207,10 +218,11 @@ async function makeMove(uci) {
     jobs.push(strikes.play({ killer: m, victim: v, others: army.children.filter((x) => x !== m && x !== v), moveTo: place(mv.to), stones: stonesNow(m) })
       .then((entry) => { if (id === round) dead.set(key, entry); else remains.remove(entry); })
       .catch((e) => { // never let a broken scene stop the game
-        console.error(e); if (id !== round) return;
+        console.error(e); if (id !== round) return; notice(`This fight could not be played (${e.message}).`);
         strikes.abort(); army.children.forEach((x) => { x.visible = true; }); m.position.copy(place(mv.to)); fought.delete(key); army.add(v); v.visible = true; v.position.copy(tray(other, taken[other].length)); taken[other].push(v);
       }).then(() => { if (id === round) $('skip').hidden = true; }));
   } else if (mv.captured) {
+    if (!told) { told = true; notice(!warriors ? 'Plain pieces do not fight. Open the page again to fetch the statues.' : fault || (calm ? 'Fights are off: Motion is set to Less. Change it under New game.' : setup.strikes !== 'on' ? 'Fights are off: Strikes is set to Off. Change it under New game.' : '')); }
     onBoard.delete(sq);
     jobs.push(glide(v, tray(other, taken[other].length), { lift: 1.9, sec: 0.85 }).then(() => id === round && land(0.4)));
     taken[other].push(v);
@@ -246,6 +258,8 @@ async function makeMove(uci) {
 }
 
 const say = (t) => { $('live').textContent = t; };
+let told = false, noticed = 0; // why there is no fight, said once in a game
+function notice(t) { if (!t) return; $('notice').textContent = t; $('notice').hidden = false; clearTimeout(noticed); noticed = setTimeout(() => { $('notice').hidden = true; }, 12000); }
 function updatePanel() {
   const s = $('status'), t = game.turn(), ai = setup.mode === 'ai';
   s.classList.toggle('check', game.inCheck());
@@ -477,6 +491,7 @@ $('gore').onclick = () => { setGore(setup.blood === 'on' ? 'off' : 'on'); world.
 try { if (localStorage.getItem('sathurangam-gore') === 'off') form.blood.value = 'off'; } catch { /* storage is off */ }
 function noBlood() { world.blood.clear(); if (stones) for (const m of [...stones.w, ...stones.b]) m.userData.own.uBlood.value = 0; remains?.clean(); }
 function newGame() {
+  told = false; $('notice').hidden = true;
   noBlood(); setGore(setup.blood);
   nextRound(); strikes?.abort(); dead.forEach((en) => remains.remove(en)); dead.clear(); fought.clear(); game = new Chess(); lots.clear(); cursor = null; playing = true;
   view.side = setup.mode === 'ai' ? setup.you : 'w'; view.top = false; $('top').setAttribute('aria-pressed', false);

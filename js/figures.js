@@ -65,14 +65,26 @@ const got = new Map();
 // Fetches one of the new sets, once.
 export function loadSet(shapes, id) { if (!SETS.includes(id)) return Promise.resolve(); if (!got.has(id)) { const p = read(shapes, 'set-' + id).then(() => offer(shapes, Object.keys(TYPES).filter((t) => t[1] === id))); p.catch(() => got.delete(id)); got.set(id, p); } return got.get(id); }
 export async function loadFigures(sets = [], progress) { const shapes = {}; await read(shapes, 'figures', progress); offer(shapes, Object.keys(TYPES).filter((t) => !SETS.includes(t[1]))); await Promise.all(sets.map((id) => loadSet(shapes, id))); return shapes; }
-// Reads a download piece by piece, so a slow connection can show how far it is: progress(bytes so far, bytes in all or 0).
-async function arrive(r, progress) {
-  const all = r.headers.get('Content-Encoding') ? 0 : +r.headers.get('Content-Length') || 0, parts = []; let n = 0;
-  for (const from = r.body.getReader(); ;) { const { done, value } = await from.read(); if (done) break; parts.push(value); n += value.length; progress(n, all); }
-  const out = new Uint8Array(n); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out.buffer;
+// Fetches a file, and does not give up at the first fault: a phone loses its connection often. What already came is kept, and the rest is asked for.
+// progress(bytes so far, bytes in all or 0).
+const QUIET = 20000, TRIES = 5;
+async function arrive(url, progress) {
+  let parts = [], n = 0, all = 0;
+  for (let go = 1; ; go++) try {
+    const r = await fetch(url, n ? { headers: { Range: `bytes=${n}-` } } : {}); if (!r.ok) throw new Error(`${url.pathname.split('/').pop()}: answer ${r.status}`);
+    if (n && !(r.status === 206 && r.headers.get('Content-Range')?.startsWith(`bytes ${n}-`) && !r.headers.get('Content-Encoding'))) { const whole = r.status === 200; parts = []; n = 0; if (!whole) throw new Error('the rest did not fit'); } // the whole file again
+    const packed = r.headers.get('Content-Encoding'), long = packed ? 0 : +r.headers.get('Content-Length') || 0; all = long && n + long;
+    if (!r.body) return await r.arrayBuffer();
+    for (const from = r.body.getReader(); ;) {
+      let late; const { done, value } = await Promise.race([from.read(), new Promise((_, no) => { late = setTimeout(() => { from.cancel().catch(() => {}); no(new Error('the connection went quiet')); }, QUIET); })]).finally(() => clearTimeout(late));
+      if (done) break; parts.push(value); n += value.length; progress?.(n, all);
+    }
+    if (all && n < all) throw new Error('the download broke off');
+    const out = new Uint8Array(n); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out.buffer;
+  } catch (e) { if (go >= TRIES) throw e; await new Promise((r) => setTimeout(r, 400 * 2 ** go)); }
 }
 async function read(shapes, file, progress) {
-  const [head, bin] = await Promise.all(['json', 'bin'].map((e) => fetch(new URL(`../models/${file}.${e}`, import.meta.url)).then((r) => { if (!r.ok) throw new Error('figures missing'); return e === 'json' ? r.json() : progress && r.body ? arrive(r, progress) : r.arrayBuffer(); })));
+  const [head, bin] = await Promise.all(['json', 'bin'].map(async (e) => { const b = await arrive(new URL(`../models/${file}.${e}`, import.meta.url), e === 'bin' ? progress : null); return e === 'json' ? JSON.parse(new TextDecoder().decode(b)) : b; }));
   for (const [name, h] of Object.entries(head)) {
     const q = new Uint16Array(bin, h.p, h.n * 3), info = new Uint8Array(bin, h.info, h.n * 8), g = new THREE.BufferGeometry();
     const mat = new Uint8Array(h.n), pos = new Float32Array(h.n * 3), nor = new Int8Array(h.n * 4), aux = new Uint8Array(h.n * 4);
